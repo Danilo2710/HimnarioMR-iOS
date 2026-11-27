@@ -17,13 +17,13 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Install dependencies and Cordova iOS platform
         run: |
           npm install
           npm install -g cordova
-          cordova platform add ios@latest --nosave
+          cordova platform add ios@7.1.1 --nosave
           cordova prepare ios
 
       - name: Install CocoaPods dependencies (if Podfile exists)
