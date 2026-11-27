@@ -21,10 +21,10 @@ jobs:
 
       - name: Install dependencies and Cordova iOS platform
         run: |
+          rm -f package-lock.json
           npm install
-          npm install --no-save cordova-ios@7.1.1
           npm install -g cordova
-          cordova platform add ./node_modules/cordova-ios
+          cordova platform add ios@7.1.1
           cordova prepare ios
 
       - name: Install CocoaPods dependencies (if Podfile exists)
