@@ -35,10 +35,19 @@ jobs:
 
       - name: Build unsigned .app with Xcode
         run: |
-          if [ -d "platforms/ios/HimnarioMR.xcworkspace" ]; then
-            TARGET_FLAG="-workspace platforms/ios/HimnarioMR.xcworkspace"
+          cd platforms/ios
+          POD_ARGS=()
+          if [ -f "Podfile.lock" ]; then
+            PODS_XCCONFIG="Pods/Target Support Files/Pods-HimnarioMR/Pods-HimnarioMR.release.xcconfig"
+            if [ -f "$PODS_XCCONFIG" ] && [ -f "cordova/build-release.xcconfig" ]; then
+              echo "#include? \"../$PODS_XCCONFIG\"" >> cordova/build-release.xcconfig
+            fi
+            POD_ARGS=(PODS_PODFILE_DIR_PATH="$PWD" PODS_ROOT="$PWD/Pods")
+          fi
+          if [ -d "HimnarioMR.xcworkspace" ]; then
+            TARGET_FLAG="-workspace HimnarioMR.xcworkspace"
           else
-            TARGET_FLAG="-project platforms/ios/HimnarioMR.xcodeproj"
+            TARGET_FLAG="-project HimnarioMR.xcodeproj"
           fi
           xcodebuild \
             $TARGET_FLAG \
@@ -46,11 +55,14 @@ jobs:
             -configuration Release \
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
-            -derivedDataPath build/ios \
+            -derivedDataPath ../../build/ios \
+            "${POD_ARGS[@]}" \
+            IPHONEOS_DEPLOYMENT_TARGET=13.0 \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_STYLE=Manual \
+            ENABLE_USER_SCRIPT_SANDBOXING=NO \
             clean build
 
       - name: Package HimnarioMR-unsigned.ipa

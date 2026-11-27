@@ -31,6 +31,7 @@
 
     <platform name="ios">
         <icon src="www/img/icon.png" width="1024" height="1024" />
+        <preference name="deployment-target" value="13.0" />
         <preference name="DisallowOverscroll" value="true" />
         <preference name="AllowInlineMediaPlayback" value="true" />
         <preference name="MediaTypesRequiringUserActionForPlayback" value="none" />
