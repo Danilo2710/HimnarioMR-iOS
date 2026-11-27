@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plugin xmlns="http://apache.org/cordova/ns/plugins/1.0"
+        xmlns:android="http://schemas.android.com/apk/res/android"
+        id="cordova-plugin-himnario-media"
+        version="1.0.0">
+    <name>HimnarioMedia</name>
+    <description>Background audio playback, lockscreen/notification media controls, and native audio downloads for HimnarioMR.</description>
+    <license>Apache-2.0</license>
+
+    <js-module src="www/himnarioMedia.js" name="HimnarioMedia">
+        <clobbers target="HimnarioMedia" />
+    </js-module>
+
+    <platform name="android">
+        <config-file target="res/xml/config.xml" parent="/*">
+            <feature name="HimnarioMedia">
+                <param name="android-package" value="com.daniel.himnario.media.HymnMediaPlugin" />
+            </feature>
+        </config-file>
+
+        <config-file target="AndroidManifest.xml" parent="/manifest">
+            <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+            <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+            <uses-permission android:name="android.permission.WAKE_LOCK" />
+            <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+        </config-file>
+
+        <config-file target="AndroidManifest.xml" parent="/manifest/application">
+            <service
+                android:name="com.daniel.himnario.media.HymnMediaService"
+                android:exported="false"
+                android:foregroundServiceType="mediaPlayback" />
+        </config-file>
+
+        <source-file src="src/android/HymnMediaPlugin.java" target-dir="src/com/daniel/himnario/media" />
+        <source-file src="src/android/HymnMediaService.java" target-dir="src/com/daniel/himnario/media" />
+    </platform>
+</plugin>

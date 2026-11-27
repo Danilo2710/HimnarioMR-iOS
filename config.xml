@@ -1,0 +1,51 @@
+<?xml version='1.0' encoding='utf-8'?>
+<widget id="com.daniel.HimnarioMR" version="1.0.0" xmlns="http://www.w3.org/ns/widgets" xmlns:cdv="http://cordova.apache.org/ns/1.0">
+    <name>HimnarioMR</name>
+    <description>Sample Apache Cordova App</description>
+    <author email="dev@cordova.apache.org" href="https://cordova.apache.org">
+        Apache Cordova Team
+    </author>
+	
+	<!-- Permitir abrir correo -->
+    <access origin="mailto:*" />
+    <allow-intent href="mailto:*" />
+
+    <!-- Permitir dominios y apps externas -->
+    <allow-intent href="http://*/*" />
+    <allow-intent href="https://*/*" />
+    <allow-intent href="whatsapp:*" />
+    <allow-intent href="tel:*" />
+    <access origin="*" />
+
+    <!-- Plugins -->
+    <plugin name="cordova-plugin-inappbrowser" spec="^6.0.0" />
+    <plugin name="cordova-plugin-email-composer" spec="^0.10.1" />
+
+    <platform name="android">
+        <icon src="www/img/icon.png" density="mdpi" />
+        <icon src="www/img/icon.png" density="hdpi" />
+        <icon src="www/img/icon.png" density="xhdpi" />
+        <icon src="www/img/icon.png" density="xxhdpi" />
+        <icon src="www/img/icon.png" density="xxxhdpi" />
+    </platform>
+
+    <platform name="ios">
+        <icon src="www/img/icon.png" width="1024" height="1024" />
+        <preference name="DisallowOverscroll" value="true" />
+        <preference name="AllowInlineMediaPlayback" value="true" />
+        <preference name="MediaTypesRequiringUserActionForPlayback" value="none" />
+        <edit-config target="UIBackgroundModes" file="*-Info.plist" mode="merge">
+            <array>
+                <string>audio</string>
+            </array>
+        </edit-config>
+    </platform>
+	
+	<preference name="SplashScreen" value="none" />
+	<preference name="SplashScreenDelay" value="0" />
+	<preference name="FadeSplashScreenDuration" value="0" />
+	<preference name="AutoHideSplashScreen" value="true" />
+	<preference name="KeepRunning" value="true" />
+    <content src="index.html" />
+    
+</widget>

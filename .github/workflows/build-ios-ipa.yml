@@ -1,0 +1,66 @@
+name: Build HimnarioMR iOS Unsigned IPA
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build-ios-unsigned:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies and Cordova iOS platform
+        run: |
+          npm install
+          npm install -g cordova
+          cordova platform add ios@latest --nosave
+          cordova prepare ios
+
+      - name: Install CocoaPods dependencies (if Podfile exists)
+        run: |
+          if [ -f platforms/ios/Podfile ]; then
+            cd platforms/ios && pod install --repo-update
+          fi
+
+      - name: Build unsigned .app with Xcode
+        run: |
+          if [ -d "platforms/ios/HimnarioMR.xcworkspace" ]; then
+            TARGET_FLAG="-workspace platforms/ios/HimnarioMR.xcworkspace"
+          else
+            TARGET_FLAG="-project platforms/ios/HimnarioMR.xcodeproj"
+          fi
+          xcodebuild \
+            $TARGET_FLAG \
+            -scheme HimnarioMR \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/ios \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_STYLE=Manual \
+            clean build
+
+      - name: Package HimnarioMR-unsigned.ipa
+        run: |
+          mkdir -p output/Payload
+          cp -R build/ios/Build/Products/Release-iphoneos/HimnarioMR.app output/Payload/
+          cd output && zip -r ../HimnarioMR-unsigned.ipa Payload
+
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HimnarioMR-iOS-unsigned-IPA
+          path: HimnarioMR-unsigned.ipa
+          retention-days: 30

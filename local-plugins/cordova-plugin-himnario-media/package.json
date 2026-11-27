@@ -1,0 +1,11 @@
+{
+  "name": "cordova-plugin-himnario-media",
+  "version": "1.0.0",
+  "description": "Background audio playback, lockscreen/notification media controls, and native audio downloads for HimnarioMR.",
+  "cordova": {
+    "id": "cordova-plugin-himnario-media",
+    "platforms": [
+      "android"
+    ]
+  }
+}
