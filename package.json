@@ -16,13 +16,15 @@
     "cordova-android": "^12.0.1",
     "cordova-plugin-email-composer": "^0.10.1",
     "cordova-plugin-himnario-media": "file:local-plugins/cordova-plugin-himnario-media",
-    "cordova-plugin-inappbrowser": "^6.0.0"
+    "cordova-plugin-inappbrowser": "^6.0.0",
+    "cordova-plugin-statusbar": "^4.0.0"
   },
   "cordova": {
     "plugins": {
       "cordova-plugin-email-composer": {},
       "cordova-plugin-inappbrowser": {},
-      "cordova-plugin-himnario-media": {}
+      "cordova-plugin-himnario-media": {},
+      "cordova-plugin-statusbar": {}
     },
     "platforms": [
       "android"

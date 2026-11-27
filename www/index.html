@@ -13,8 +13,11 @@
             --font-sans: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, 'Helvetica Neue', sans-serif;
             --font-serif: 'Georgia', 'Palatino Linotype', 'Book Antiqua', 'Noto Serif', Times, serif;
 
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
             --sidebar-width: 280px;
-            --header-height: 62px;
+            --header-bar-height: 62px;
+            --header-height: calc(var(--header-bar-height) + var(--safe-top));
             --border-radius: 14px;
             --border-radius-sm: 10px;
             --transition-fast: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
@@ -223,7 +226,7 @@
             backdrop-filter: blur(14px);
             -webkit-backdrop-filter: blur(14px);
             color: var(--text-primary);
-            padding: 0 18px;
+            padding: var(--safe-top) 18px 0;
             height: var(--header-height);
             position: fixed;
             top: 0;
@@ -361,7 +364,7 @@
             width: var(--sidebar-width);
             background: var(--bg-card-solid);
             color: var(--text-primary);
-            padding: 18px 16px;
+            padding: 18px 16px calc(18px + var(--safe-bottom));
             box-shadow: var(--card-shadow);
             overflow-y: auto;
             position: fixed;
@@ -1379,7 +1382,7 @@
             align-items: center;
             justify-content: space-between;
             gap: 12px;
-            padding: 10px 16px;
+            padding: calc(10px + var(--safe-top)) 16px 10px;
             background: rgba(17, 25, 44, 0.95);
             border-bottom: 1px solid rgba(212, 168, 83, 0.25);
             flex-shrink: 0;
@@ -3137,7 +3140,7 @@
         /* Mini barra flotante cuando se reproduce un álbum fuera de la vista */
         .floating-album-bar {
             position: fixed;
-            bottom: 14px;
+            bottom: calc(14px + var(--safe-bottom));
             left: 50%;
             transform: translateX(-50%) translateY(140%);
             width: calc(100% - 24px);
@@ -3203,7 +3206,7 @@
 
         .toast-banner {
             position: fixed;
-            top: 74px;
+            top: calc(var(--header-height) + 12px);
             left: 50%;
             transform: translateX(-50%) translateY(-20px);
             background: var(--bg-card-solid);
@@ -18750,6 +18753,21 @@
             document.body.classList.add(`font-size-${size}`);
         }
 
+        function syncNativeStatusBar() {
+            if (!window.StatusBar) return;
+            try {
+                window.StatusBar.overlaysWebView(false);
+                if (state.isDarkMode) {
+                    window.StatusBar.backgroundColorByHexString('#0b1120');
+                    window.StatusBar.styleLightContent();
+                } else {
+                    window.StatusBar.backgroundColorByHexString('#f5f1e8');
+                    window.StatusBar.styleDefault();
+                }
+            } catch (e) {}
+        }
+        document.addEventListener('deviceready', syncNativeStatusBar, false);
+
         // Cambiar tema
         function toggleTheme() {
             state.isDarkMode = !state.isDarkMode;
@@ -18767,6 +18785,7 @@
                 themeIcon.className = 'fas fa-sun';
                 localStorage.setItem('hymnTheme', 'light');
             }
+            syncNativeStatusBar();
         }
 
         // Cambiar pestaña
