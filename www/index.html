@@ -36834,8 +36834,106 @@
             toastTimer = setTimeout(() => el.classList.remove('visible'), 3200);
         }
 
+        let lastBackPressAt = 0;
+        function handleMobileBackButton(e) {
+            if (e && typeof e.preventDefault === 'function') {
+                e.preventDefault();
+            }
+
+            if (!appShown) {
+                showApp();
+                return;
+            }
+
+            // 1. Cerrar modales o barra lateral abiertos
+            const contactModal = document.getElementById('alabanzas-contact-modal');
+            if (contactModal && contactModal.classList.contains('active')) {
+                closeAlabanzasContactModal();
+                return;
+            }
+
+            const projSettingsModal = document.getElementById('proj-settings-modal');
+            if (projSettingsModal && projSettingsModal.classList.contains('active')) {
+                closeProjectionSettings();
+                return;
+            }
+
+            const projModal = document.getElementById('projection-modal');
+            if (projModal && projModal.classList.contains('active')) {
+                closeProjection();
+                return;
+            }
+
+            const scoreModal = document.getElementById('score-modal');
+            if (scoreModal && scoreModal.classList.contains('active')) {
+                closeScoreViewer();
+                return;
+            }
+
+            const sidebar = document.getElementById('sidebar');
+            if (sidebar && sidebar.classList.contains('active')) {
+                setSidebarOpen(false);
+                return;
+            }
+
+            // 2. Si está leyendo un himno, volver a la vista de búsqueda
+            const hymnView = document.getElementById('hymn-view');
+            if (document.body.classList.contains('in-hymn-view') || (hymnView && hymnView.style.display === 'block')) {
+                showSearchView();
+                return;
+            }
+
+            // 3. Si está viendo el detalle de un álbum o predicador, volver al catálogo
+            if (state.currentTab === 'alabanzas' || state.currentTab === 'temas') {
+                const detailIds = getDetailPanelIds(state.currentTab);
+                const detailPanel = document.getElementById(detailIds.detailPanel);
+                if (detailPanel && detailPanel.style.display === 'block') {
+                    closeLibraryDetail(state.currentTab);
+                    return;
+                }
+            }
+
+            // 4. Desde cualquier otra pestaña, volver al buscador principal por título
+            if (state.currentTab !== 'search-title') {
+                switchTab('search-title');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                return;
+            }
+
+            // 5. En el buscador principal: confirmar con doble toque antes de salir
+            const now = Date.now();
+            if (now - lastBackPressAt < 2200) {
+                if (navigator.app && typeof navigator.app.exitApp === 'function') {
+                    navigator.app.exitApp();
+                }
+            } else {
+                lastBackPressAt = now;
+                showToast('Presiona atrás otra vez para salir de la aplicación');
+            }
+        }
+
+        function setupMobileBackNavigation() {
+            document.addEventListener('deviceready', function() {
+                document.addEventListener('backbutton', handleMobileBackButton, false);
+            }, false);
+
+            // Respaldo para navegadores web / PWA fuera de Cordova
+            if (!window._cordovaNative && !window.cordova && window.history && window.history.pushState) {
+                try {
+                    window.history.pushState({ himnarioGuard: true }, '');
+                    window.addEventListener('popstate', function() {
+                        handleMobileBackButton();
+                        window.history.pushState({ himnarioGuard: true }, '');
+                    });
+                } catch (err) {}
+            }
+        }
+
         // Inicializar la aplicación cuando se carga la página
-        document.addEventListener('DOMContentLoaded', init);
+        document.addEventListener('DOMContentLoaded', function() {
+            init();
+            setupMobileBackNavigation();
+        });
     </script>
 </body>
 </html>
