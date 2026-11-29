@@ -3758,6 +3758,23 @@
                         <div class="info-feature-card"><i class="fas fa-adjust"></i><span>Modo nocturno y modo lectura claro, con tamaño de fuente ajustable.</span></div>
                     </div>
 
+                    <h3>Actualizaciones</h3>
+                    <div class="contact-form" id="app-update-info-card" style="margin-bottom: 24px;">
+                        <h3 style="margin-bottom: 8px;"><i class="fas fa-sync-alt"></i> Estado de la Aplicación y Letras</h3>
+                        <p style="margin-bottom: 12px; color: var(--text-secondary); font-size: 0.92rem;">Las correcciones de himnos se actualizan automáticamente por internet; las mejoras de diseño o funciones nuevas notifican aquí su nueva versión.</p>
+                        <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
+                            <span id="app-installed-version-label" style="padding: 6px 12px; border-radius: 999px; background: var(--input-bg); border: 1px solid var(--border-subtle); font-size: 0.85rem; color: var(--text-primary); font-weight: 600;">App: v1.1.0</span>
+                            <span id="hymns-data-version-label" style="padding: 6px 12px; border-radius: 999px; background: var(--input-bg); border: 1px solid var(--border-subtle); font-size: 0.85rem; color: var(--secondary-color); font-weight: 600;">Base de himnos: Rev. 1</span>
+                        </div>
+                        <div id="app-update-status-text" style="font-size: 0.86rem; color: var(--text-secondary); margin-bottom: 12px;">Presiona para verificar si existe una nueva versión disponible.</div>
+                        <div class="response-actions" style="justify-content: flex-start;">
+                            <button type="button" class="btn btn-primary" id="check-updates-manual-btn">
+                                <i class="fas fa-cloud-download-alt"></i>
+                                <span>Buscar actualizaciones</span>
+                            </button>
+                        </div>
+                    </div>
+
                     <h3>Contacto</h3>
 
                     <div class="contact-form">
@@ -4089,6 +4106,38 @@
                         <i class="fab fa-whatsapp" style="font-size: 1.25rem;"></i>
                         <span>Escribir por WhatsApp</span>
                     </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal de notificación y descarga directa de actualización -->
+        <div class="proj-settings-modal" id="app-update-modal" role="dialog" aria-modal="true" aria-label="Actualización disponible">
+            <div class="proj-settings-card" style="max-width: 460px;">
+                <div class="proj-settings-head">
+                    <h3><i class="fas fa-arrow-circle-up" style="color: var(--secondary-color);"></i> <span id="update-modal-title">Nueva Actualización</span></h3>
+                    <button type="button" class="fp-icon-btn close" id="update-modal-close" title="Cerrar">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="proj-settings-body" style="gap: 14px;">
+                    <div id="update-version-badge" style="display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: rgba(212,175,55,0.14); border: 1px solid rgba(212,175,55,0.35); color: var(--secondary-color); font-weight: 700; font-size: 0.86rem; align-self: flex-start;">
+                        Versión nueva disponible
+                    </div>
+                    <div id="update-notes-box" style="padding: 12px 14px; border-radius: 10px; background: var(--input-bg); border: 1px solid var(--border-subtle); color: var(--text-primary); font-size: 0.92rem; line-height: 1.55; white-space: pre-line;"></div>
+                    <div id="update-progress-wrap" style="display: none; flex-direction: column; gap: 8px;">
+                        <div style="width: 100%; height: 10px; border-radius: 999px; background: var(--input-bg); overflow: hidden; border: 1px solid var(--border-subtle);">
+                            <div id="update-progress-fill" style="width: 0%; height: 100%; background: linear-gradient(90deg, #b8860b, #f3ce68); transition: width 0.2s ease;"></div>
+                        </div>
+                        <div id="update-progress-label" style="font-size: 0.85rem; color: var(--text-secondary);">Preparando descarga...</div>
+                    </div>
+                    <div id="update-error-msg" style="display: none; padding: 10px 12px; border-radius: 8px; background: rgba(220,38,38,0.14); border: 1px solid rgba(220,38,38,0.35); color: #fca5a5; font-size: 0.86rem;"></div>
+                    <div style="display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin-top: 4px;">
+                        <button type="button" class="btn btn-secondary" id="update-later-btn">Más tarde</button>
+                        <button type="button" class="btn btn-primary" id="update-action-btn">
+                            <i class="fas fa-download"></i>
+                            <span>Descargar y Actualizar</span>
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -32066,8 +32115,25 @@
     "author": ""
   }
 ];
-        // Estado de la aplicación
+        // Estado de la aplicación y sistema combinado de actualizaciones
         const MEDIA_BASE_URL = 'https://danilo2710.github.io/Himnario';
+        const APP_PLATFORM = 'ios';
+        const APP_VERSION_NAME = '1.1.0';
+        const APP_VERSION_CODE = 10100;
+        const HYMNS_BUNDLED_DATA_VERSION = 1;
+        const APP_UPDATE_MANIFEST_URL = 'https://danilo2710.github.io/tv/version.json';
+        const HYMNS_REMOTE_DATA_URL = 'https://danilo2710.github.io/tv/himnos_data.json';
+        const REMOTE_HYMNS_STORAGE_KEY = 'himnario_remote_hymns_v1';
+
+        let activeDataVersion = HYMNS_BUNDLED_DATA_VERSION;
+        const updateState = {
+            installedVersionName: APP_VERSION_NAME,
+            installedVersionCode: APP_VERSION_CODE,
+            isChecking: false,
+            isDownloading: false,
+            forceUpdate: false,
+            pendingRelease: null
+        };
 
         let state = {
             hymns: hymns,
@@ -32081,6 +32147,7 @@
 
         // Inicializar la aplicación
         function init() {
+            applyBundledOrCachedHymnsData();
             loadFavorites();
             loadThemePreference();
             loadFontSizePreference();
@@ -32094,6 +32161,7 @@
             updateFavoritesCount();
             renderSearchResults();
             setupInfoSection();
+            setupUpdatesManager();
         }
 
         // Configurar la sección de información
@@ -33874,6 +33942,14 @@
 
             // Atajos de teclado globales (proyección, partitura y vista de himno)
             document.addEventListener('keydown', function(e) {
+                const appUpdateModal = document.getElementById('app-update-modal');
+                if (appUpdateModal && appUpdateModal.classList.contains('active')) {
+                    if (e.key === 'Escape' && !updateState.forceUpdate && !updateState.isDownloading) {
+                        closeAppUpdateModal(true);
+                    }
+                    return;
+                }
+
                 const contactModal = document.getElementById('alabanzas-contact-modal');
                 if (contactModal && contactModal.classList.contains('active')) {
                     if (e.key === 'Escape') closeAlabanzasContactModal();
@@ -36834,6 +36910,326 @@
             toastTimer = setTimeout(() => el.classList.remove('visible'), 3200);
         }
 
+        // =========================================================
+        // SISTEMA COMBINADO DE ACTUALIZACIONES (LETRAS + APP)
+        // =========================================================
+        function compareVersions(vA, vB) {
+            const pA = String(vA || '0').replace(/[^0-9.]/g, '').split('.').map(n => parseInt(n, 10) || 0);
+            const pB = String(vB || '0').replace(/[^0-9.]/g, '').split('.').map(n => parseInt(n, 10) || 0);
+            const len = Math.max(pA.length, pB.length);
+            for (let i = 0; i < len; i++) {
+                const a = pA[i] || 0;
+                const b = pB[i] || 0;
+                if (a > b) return 1;
+                if (a < b) return -1;
+            }
+            return 0;
+        }
+
+        function isValidHymnsArray(arr) {
+            return Array.isArray(arr) && arr.length >= 1000 && arr[0] && typeof arr[0].number === 'number' && typeof arr[0].title === 'string' && Array.isArray(arr[0].content);
+        }
+
+        function applyBundledOrCachedHymnsData() {
+            try {
+                const raw = localStorage.getItem(REMOTE_HYMNS_STORAGE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                const cachedVer = Number(parsed && parsed.dataVersion);
+                if (cachedVer > HYMNS_BUNDLED_DATA_VERSION && isValidHymnsArray(parsed.hymns)) {
+                    state.hymns = parsed.hymns;
+                    state.filteredHymns = parsed.hymns;
+                    activeDataVersion = cachedVer;
+                } else {
+                    localStorage.removeItem(REMOTE_HYMNS_STORAGE_KEY);
+                }
+            } catch (e) {}
+        }
+
+        function updateVersionLabelsInInfo(statusMessage = '') {
+            const appEl = document.getElementById('app-installed-version-label');
+            const dataEl = document.getElementById('hymns-data-version-label');
+            const statusEl = document.getElementById('app-update-status-text');
+            if (appEl) appEl.textContent = `App: v${updateState.installedVersionName}`;
+            if (dataEl) dataEl.textContent = `Base de himnos: Rev. ${activeDataVersion}`;
+            if (statusEl && statusMessage) statusEl.textContent = statusMessage;
+        }
+
+        function refreshActiveViewsAfterHymnsUpdate() {
+            const titleInput = document.getElementById('search-title-input');
+            const contentInput = document.getElementById('search-content-input');
+            if (state.currentTab === 'search-title' && titleInput) {
+                filterHymns(titleInput.value || '', 'search-title');
+            } else if (state.currentTab === 'search-content' && contentInput) {
+                filterHymns(contentInput.value || '', 'search-content');
+            } else if (state.currentTab === 'favorites') {
+                state.filteredHymns = state.hymns.filter(h => state.favorites.includes(h.number));
+                renderSearchResults();
+            } else {
+                state.filteredHymns = state.hymns;
+            }
+
+            const hymnView = document.getElementById('hymn-view');
+            if ((document.body.classList.contains('in-hymn-view') || (hymnView && hymnView.style.display === 'block')) && state.currentHymn) {
+                showHymn(state.currentHymn.number);
+            }
+        }
+
+        function setupUpdatesManager() {
+            updateVersionLabelsInInfo();
+
+            const checkBtn = document.getElementById('check-updates-manual-btn');
+            if (checkBtn) {
+                checkBtn.addEventListener('click', () => checkForAppAndDataUpdates(true));
+            }
+
+            const modal = document.getElementById('app-update-modal');
+            const closeBtn = document.getElementById('update-modal-close');
+            const laterBtn = document.getElementById('update-later-btn');
+            const actionBtn = document.getElementById('update-action-btn');
+
+            if (closeBtn) closeBtn.addEventListener('click', () => {
+                if (!updateState.forceUpdate && !updateState.isDownloading) closeAppUpdateModal(true);
+            });
+            if (laterBtn) laterBtn.addEventListener('click', () => {
+                if (!updateState.forceUpdate && !updateState.isDownloading) closeAppUpdateModal(true);
+            });
+            if (modal) {
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal && !updateState.forceUpdate && !updateState.isDownloading) {
+                        closeAppUpdateModal(true);
+                    }
+                });
+            }
+            if (actionBtn) {
+                actionBtn.addEventListener('click', startAppUpdateDownload);
+            }
+
+            const syncNativeVersion = () => {
+                if (window.HimnarioMedia && typeof window.HimnarioMedia.getAppVersion === 'function') {
+                    window.HimnarioMedia.getAppVersion(
+                        (info) => {
+                            if (info && info.versionName) updateState.installedVersionName = String(info.versionName);
+                            if (info && info.versionCode) updateState.installedVersionCode = Number(info.versionCode) || APP_VERSION_CODE;
+                            updateVersionLabelsInInfo();
+                        },
+                        () => {}
+                    );
+                }
+            };
+            if (window.HimnarioMedia) syncNativeVersion();
+            else document.addEventListener('deviceready', syncNativeVersion, false);
+
+            setTimeout(() => checkForAppAndDataUpdates(false), 1800);
+        }
+
+        async function checkForAppAndDataUpdates(manual = false) {
+            if (updateState.isChecking) return;
+            updateState.isChecking = true;
+
+            const checkBtn = document.getElementById('check-updates-manual-btn');
+            if (manual && checkBtn) {
+                checkBtn.disabled = true;
+                checkBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span>Buscando...</span>';
+                updateVersionLabelsInInfo('Consultando actualizaciones en línea...');
+            }
+
+            try {
+                const res = await fetch(`${APP_UPDATE_MANIFEST_URL}?t=${Date.now()}`, { cache: 'no-store' });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const manifest = await res.json();
+
+                // 1. Actualización silenciosa de base de letras (Android e iOS sin reinstalar)
+                const remoteDataVer = Number(manifest && manifest.dataVersion) || 0;
+                if (remoteDataVer > activeDataVersion && manifest.dataUrl) {
+                    try {
+                        const dataRes = await fetch(`${manifest.dataUrl}?t=${Date.now()}`, { cache: 'no-store' });
+                        if (dataRes.ok) {
+                            const payload = await dataRes.json();
+                            if (isValidHymnsArray(payload && payload.hymns)) {
+                                const newVer = Number(payload.dataVersion) || remoteDataVer;
+                                localStorage.setItem(REMOTE_HYMNS_STORAGE_KEY, JSON.stringify({
+                                    dataVersion: newVer,
+                                    updatedAt: payload.updatedAt || '',
+                                    hymns: payload.hymns
+                                }));
+                                state.hymns = payload.hymns;
+                                activeDataVersion = newVer;
+                                refreshActiveViewsAfterHymnsUpdate();
+                                updateVersionLabelsInInfo(`Letras actualizadas automáticamente a Rev. ${activeDataVersion}.`);
+                                showToast(`Himnario actualizado automáticamente (Rev. ${activeDataVersion})`);
+                            }
+                        }
+                    } catch (dataErr) {
+                        console.warn('Error al actualizar base remota de himnos:', dataErr);
+                    }
+                }
+
+                // 2. Comprobar actualización de la aplicación (.apk / .ipa)
+                const rel = manifest && manifest[APP_PLATFORM];
+                let hasNewApp = false;
+                if (rel && rel.versionName) {
+                    if (APP_PLATFORM === 'android' && Number(rel.versionCode) > 0) {
+                        hasNewApp = Number(rel.versionCode) > updateState.installedVersionCode || compareVersions(rel.versionName, updateState.installedVersionName) > 0;
+                    } else {
+                        hasNewApp = compareVersions(rel.versionName, updateState.installedVersionName) > 0;
+                    }
+                }
+
+                if (hasNewApp) {
+                    updateState.pendingRelease = rel;
+                    updateVersionLabelsInInfo(`Nueva versión v${rel.versionName} disponible.`);
+                    const dismissedKey = `himnario_dismissed_ver_${rel.versionName}`;
+                    if (manual || rel.forceUpdate || sessionStorage.getItem(dismissedKey) !== '1') {
+                        openAppUpdateModal(rel);
+                    }
+                } else {
+                    updateVersionLabelsInInfo(`Estás al día (App v${updateState.installedVersionName} · Letras Rev. ${activeDataVersion}).`);
+                    if (manual) {
+                        showToast('Ya tienes la versión más reciente.');
+                    }
+                }
+            } catch (err) {
+                updateVersionLabelsInInfo('No se pudo verificar actualizaciones (revisa tu conexión a internet).');
+                if (manual) {
+                    showToast('No se pudo conectar para verificar actualizaciones');
+                }
+            } finally {
+                updateState.isChecking = false;
+                if (checkBtn) {
+                    checkBtn.disabled = false;
+                    checkBtn.innerHTML = '<i class="fas fa-cloud-download-alt"></i><span>Buscar actualizaciones</span>';
+                }
+            }
+        }
+
+        function openAppUpdateModal(rel) {
+            if (!rel) return;
+            const modal = document.getElementById('app-update-modal');
+            const badge = document.getElementById('update-version-badge');
+            const notes = document.getElementById('update-notes-box');
+            const progWrap = document.getElementById('update-progress-wrap');
+            const progFill = document.getElementById('update-progress-fill');
+            const progLabel = document.getElementById('update-progress-label');
+            const errBox = document.getElementById('update-error-msg');
+            const laterBtn = document.getElementById('update-later-btn');
+            const closeBtn = document.getElementById('update-modal-close');
+            const actionBtn = document.getElementById('update-action-btn');
+
+            updateState.forceUpdate = Boolean(rel.forceUpdate);
+            updateState.isDownloading = false;
+
+            if (badge) badge.textContent = `Actual: v${updateState.installedVersionName} → Nueva: v${rel.versionName}`;
+            if (notes) notes.textContent = rel.notes || 'Mejoras generales de estabilidad y contenido en el himnario.';
+            if (progWrap) progWrap.style.display = 'none';
+            if (progFill) progFill.style.width = '0%';
+            if (progLabel) progLabel.textContent = 'Preparando descarga...';
+            if (errBox) {
+                errBox.style.display = 'none';
+                errBox.textContent = '';
+            }
+            if (laterBtn) laterBtn.style.display = updateState.forceUpdate ? 'none' : 'inline-flex';
+            if (closeBtn) closeBtn.style.display = updateState.forceUpdate ? 'none' : 'inline-flex';
+            if (actionBtn) {
+                actionBtn.disabled = false;
+                actionBtn.innerHTML = '<i class="fas fa-download"></i><span>Descargar y Actualizar</span>';
+            }
+            if (modal) modal.classList.add('active');
+        }
+
+        function closeAppUpdateModal(rememberDismiss = false) {
+            const modal = document.getElementById('app-update-modal');
+            if (modal) modal.classList.remove('active');
+            if (rememberDismiss && updateState.pendingRelease && updateState.pendingRelease.versionName) {
+                try {
+                    sessionStorage.setItem(`himnario_dismissed_ver_${updateState.pendingRelease.versionName}`, '1');
+                } catch (e) {}
+            }
+        }
+
+        function startAppUpdateDownload() {
+            const rel = updateState.pendingRelease;
+            if (!rel || updateState.isDownloading) return;
+
+            const url = APP_PLATFORM === 'ios' ? rel.ipaUrl : rel.apkUrl;
+            const progWrap = document.getElementById('update-progress-wrap');
+            const progFill = document.getElementById('update-progress-fill');
+            const progLabel = document.getElementById('update-progress-label');
+            const errBox = document.getElementById('update-error-msg');
+            const actionBtn = document.getElementById('update-action-btn');
+
+            if (!url) {
+                if (errBox) {
+                    errBox.textContent = 'No se encontró la ruta de descarga en esta versión.';
+                    errBox.style.display = 'block';
+                }
+                return;
+            }
+
+            if (errBox) errBox.style.display = 'none';
+
+            if (APP_PLATFORM === 'android' && window.HimnarioMedia && typeof window.HimnarioMedia.downloadAndInstallApk === 'function') {
+                updateState.isDownloading = true;
+                if (progWrap) progWrap.style.display = 'flex';
+                if (progFill) progFill.style.width = '5%';
+                if (progLabel) progLabel.textContent = 'Conectando con el servidor...';
+                if (actionBtn) {
+                    actionBtn.disabled = true;
+                    actionBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span>Descargando...</span>';
+                }
+
+                window.HimnarioMedia.downloadAndInstallApk(
+                    { url },
+                    (ev) => {
+                        if (!ev) return;
+                        if (ev.status === 'downloading') {
+                            const pct = Number(ev.percent);
+                            if (pct >= 0) {
+                                if (progFill) progFill.style.width = `${pct}%`;
+                                if (progLabel) progLabel.textContent = `Descargando actualización... ${pct}%`;
+                            } else {
+                                const mb = ((Number(ev.downloadedBytes) || 0) / (1024 * 1024)).toFixed(1);
+                                if (progLabel) progLabel.textContent = `Descargando actualización... ${mb} MB`;
+                            }
+                        } else if (ev.status === 'needs_permission') {
+                            if (progFill) progFill.style.width = '100%';
+                            if (progLabel) progLabel.textContent = 'Activa "Permitir desde esta fuente" en Ajustes para instalar la actualización.';
+                        } else if (ev.status === 'installer_opened') {
+                            updateState.isDownloading = false;
+                            if (progFill) progFill.style.width = '100%';
+                            if (progLabel) progLabel.textContent = 'Instalador abierto. Toca "Actualizar" para finalizar.';
+                            if (actionBtn) {
+                                actionBtn.disabled = false;
+                                actionBtn.innerHTML = '<i class="fas fa-redo"></i><span>Volver a instalar</span>';
+                            }
+                        }
+                    },
+                    (err) => {
+                        updateState.isDownloading = false;
+                        if (errBox) {
+                            errBox.textContent = typeof err === 'string' ? err : 'No se pudo completar la descarga.';
+                            errBox.style.display = 'block';
+                        }
+                        if (actionBtn) {
+                            actionBtn.disabled = false;
+                            actionBtn.innerHTML = '<i class="fas fa-download"></i><span>Reintentar</span>';
+                        }
+                    }
+                );
+                return;
+            }
+
+            // En iOS o navegador: abrir descarga directa
+            if (progWrap) progWrap.style.display = 'flex';
+            if (progFill) progFill.style.width = '100%';
+            if (progLabel) {
+                progLabel.textContent = APP_PLATFORM === 'ios'
+                    ? 'Se abrió la descarga de HimnarioMR.ipa. Luego instálalo en tu dispositivo usando AltStore o Sideloadly.'
+                    : 'Abriendo enlace de descarga directa...';
+            }
+            window.open(url, '_system');
+        }
+
         let lastBackPressAt = 0;
         function handleMobileBackButton(e) {
             if (e && typeof e.preventDefault === 'function') {
@@ -36842,6 +37238,14 @@
 
             if (!appShown) {
                 showApp();
+                return;
+            }
+
+            const appUpdateModal = document.getElementById('app-update-modal');
+            if (appUpdateModal && appUpdateModal.classList.contains('active')) {
+                if (!updateState.forceUpdate && !updateState.isDownloading) {
+                    closeAppUpdateModal(true);
+                }
                 return;
             }
 
